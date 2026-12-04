@@ -1,3 +1,21 @@
+#The script implements an end-to-end, reproducible PyTorch pipeline for sequential transaction risk modeling, 
+#designed to demonstrate out-of-time robustness, imbalanced-class optimization, and model explainability on a 
+# standard laptop.Sequential Event Simulation with Temporal Drift (generate_transaction_sequences): 
+# Generates 6,000 multivariate customer transaction sequences (12 time steps each, 5 features per step: amount, 
+# inter-transaction time gap, balance utilization ratio, cross-border flag, and channel risk) with a 5% positive fraud rate. 
+# Positive cases embed a two-step behavioral pattern—a rapid, low-dollar card-testing probe followed by a large, 
+# balance-draining transfer—while a gradual drift factor shifts baseline behavior over time.
+# Leakage-Free Chronological Splitting (chronological_split_and_scale): Sorts all sequences strictly by timestamp into Train (70%),
+#  Validation (15%), and future out-of-time Test (15%) splits. Feature standardization (mean and std) is computed solely 
+# on the training split to prevent data leakage and evaluate how well the model generalizes to future distribution shift.
+# Lightweight Sequence Transformer (TransactionRiskTransformer): Projects each transaction step into a 32-dimensional embedding space,
+#  adds learnable positional embeddings to preserve event order, and passes the sequence through a 2-layer Pre-LayerNorm Transformer 
+# encoder with mean pooling to capture cross-step behavioral patterns.Controlled Loss-Function Ablation (BinaryFocalLoss vs. 
+# BCEWithLogitsLoss): Trains two identical Transformer models from the same random seed to compare standard Class-Weighted Binary 
+# Cross-Entropy against Focal Loss ($\alpha=0.75, \gamma=2.0$). Models are evaluated on out-of-time PR-AUC (minority-class ranking),
+#  ROC-AUC, and Brier Score (probability calibration, where heavy positive class weighting in BCE often inflates predicted probabilities).Step- and Feature-Level Explainability (integrated_gradients_attribution): Takes the highest-risk customer sequence in the test set and computes Integrated Gradients from an all-zero baseline to the observed sequence, decomposing the predicted risk score into individual feature attributions and pinpointing the exact transaction step (t = peak_step) that triggered the alert.
+
+
 # Import standard library math utilities for numerical calculations
 import math
 # Import Python's built-in random module to control deterministic seeding
@@ -485,6 +503,7 @@ def main():
         f"Peak Risk Trigger Step: Transaction t={peak_step} "
         f"(Step Attribution: {step_scores[peak_step]:+.4f})"
     )
+
 
 
 # Standard Python entry-point guard so functions can also be imported cleanly in tests
